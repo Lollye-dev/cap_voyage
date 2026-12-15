@@ -1,6 +1,7 @@
 require("dotenv").config();
 
-const fs = require("fs");
+const fs = require("node:fs");
+const path = require("node:path");
 const mysql = require("mysql2/promise");
 
 const migrate = async () => {
@@ -14,19 +15,25 @@ const migrate = async () => {
     multipleStatements: true,
   });
 
-  await connection.query(`drop database if exists ${DB_NAME}`);
-  await connection.query(`create database ${DB_NAME}`);
-  await connection.query(`use ${DB_NAME}`);
+  try {
+    await connection.query(`drop database if exists ${DB_NAME}`);
+    await connection.query(`create database ${DB_NAME}`);
+    await connection.query(`use ${DB_NAME}`);
 
-  const sql = fs.readFileSync("./database.sql", "utf8");
+    const sql = fs.readFileSync(
+      path.join(__dirname, "database", "database.sql"),
+      "utf8",
+    );
 
-  await connection.query(sql);
+    await connection.query(sql);
 
-  connection.end();
+    console.info(`Database ${DB_NAME} created from database/database.sql`);
+  } finally {
+    await connection.end();
+  }
 };
 
-try {
-  migrate();
-} catch (err) {
+migrate().catch((err) => {
   console.error(err);
-}
+  process.exitCode = 1;
+});
