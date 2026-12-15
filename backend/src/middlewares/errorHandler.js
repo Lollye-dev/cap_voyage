@@ -1,7 +1,7 @@
-const MYSQL_ERRORS = {
+const KNOWN_ERRORS = {
   ER_NO_REFERENCED_ROW_2: {
-    status: 400,
-    message: "Une référence (destination ou paysage) n'existe pas.",
+    status: 404,
+    message: "Une ressource référencée n'existe pas.",
   },
   ER_ROW_IS_REFERENCED_2: {
     status: 409,
@@ -20,13 +20,24 @@ const errorHandler = (err, _req, res, next) => {
     return next(err);
   }
 
-  const known = MYSQL_ERRORS[err.code];
+  if (err.type === "entity.parse.failed") {
+    return res.status(400).json({
+      error: {
+        status: 400,
+        message: "Le corps de la requête n'est pas un JSON valide.",
+      },
+    });
+  }
+
+  const known = KNOWN_ERRORS[err.code];
   if (known) {
-    return res.status(known.status).json({ message: known.message });
+    return res.status(known.status).json({ error: known });
   }
 
   console.error(err);
-  return res.status(500).json({ message: "Erreur interne du serveur." });
+  return res.status(500).json({
+    error: { status: 500, message: "Erreur interne du serveur." },
+  });
 };
 
 module.exports = errorHandler;

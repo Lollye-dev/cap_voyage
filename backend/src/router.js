@@ -1,62 +1,66 @@
 const express = require("express");
 
-const router = express.Router();
-
-const { verifyToken, requireAdmin } = require("./middlewares/auth");
+const { requireAuth } = require("./middlewares/auth.middleware");
+const { requireAdmin } = require("./middlewares/admin.middleware");
 const validate = require("./middlewares/validate");
-const formuleControllers = require("./controllers/formuleControllers");
+const packageControllers = require("./controllers/packageControllers");
 const {
-  formuleBodySchema,
+  packageBodySchema,
+  publicationBodySchema,
   idParamsSchema,
   catalogueQuerySchema,
-} = require("./validators/formuleSchemas");
+  adminCatalogueQuerySchema,
+} = require("./validators/packageSchemas");
+
+const router = express.Router();
+const adminRouter = express.Router();
 
 router.get(
-  "/formules",
+  "/packages",
   validate(catalogueQuerySchema, "query"),
-  formuleControllers.browse,
+  packageControllers.browse,
 );
 router.get(
-  "/formules/:id",
+  "/packages/:id",
   validate(idParamsSchema, "params"),
-  formuleControllers.read,
+  packageControllers.read,
 );
 
-router.get(
-  "/admin/formules",
-  verifyToken,
-  requireAdmin,
-  validate(catalogueQuerySchema, "query"),
-  formuleControllers.browseAdmin,
+adminRouter.use(requireAuth, requireAdmin);
+
+adminRouter.get(
+  "/packages",
+  validate(adminCatalogueQuerySchema, "query"),
+  packageControllers.browseAdmin,
 );
-router.get(
-  "/admin/formules/:id",
-  verifyToken,
-  requireAdmin,
+adminRouter.get(
+  "/packages/:id",
   validate(idParamsSchema, "params"),
-  formuleControllers.readAdmin,
+  packageControllers.readAdmin,
 );
-router.post(
-  "/admin/formules",
-  verifyToken,
-  requireAdmin,
-  validate(formuleBodySchema),
-  formuleControllers.add,
+adminRouter.post(
+  "/packages",
+  validate(packageBodySchema),
+  packageControllers.add,
 );
-router.put(
-  "/admin/formules/:id",
-  verifyToken,
-  requireAdmin,
+adminRouter.put(
+  "/packages/:id",
   validate(idParamsSchema, "params"),
-  validate(formuleBodySchema),
-  formuleControllers.edit,
+  validate(packageBodySchema),
+  packageControllers.edit,
 );
-router.delete(
-  "/admin/formules/:id",
-  verifyToken,
-  requireAdmin,
+adminRouter.patch(
+  "/packages/:id/publication",
   validate(idParamsSchema, "params"),
-  formuleControllers.destroy,
+  validate(publicationBodySchema),
+  packageControllers.publish,
 );
+adminRouter.delete(
+  "/packages/:id",
+  validate(idParamsSchema, "params"),
+  packageControllers.destroy,
+);
+
+router.use("/admin", adminRouter);
 
 module.exports = router;

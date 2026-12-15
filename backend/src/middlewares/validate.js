@@ -5,11 +5,14 @@ const validate =
 
     if (!result.success) {
       return res.status(400).json({
-        message: "Données invalides.",
-        errors: result.error.issues.map((issue) => ({
-          field: issue.path.join("."),
-          message: issue.message,
-        })),
+        error: {
+          status: 400,
+          message: "Les données envoyées sont invalides.",
+          details: result.error.issues.map((issue) => ({
+            field: issue.path.join("."),
+            message: issue.message,
+          })),
+        },
       });
     }
 

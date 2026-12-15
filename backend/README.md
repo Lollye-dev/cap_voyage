@@ -85,33 +85,37 @@ Le contrôleur ne contient pas de SQL et le modèle ne connaît pas HTTP.
 
 ## API
 
-Toutes les routes sont préfixées par `/api`. Les corps de requête et de réponse sont en JSON.
+Toutes les routes sont préfixées par `/api`. Les corps de requête et de réponse sont en JSON, avec des noms de champs en snake_case identiques aux colonnes de la base. Le contrat complet est décrit dans `api-routes.md`.
 
 ### Formules
 
 | Méthode | Route | Accès | Succès |
 |---|---|---|---|
-| GET | `/formules` | public | 200 — formules publiées |
-| GET | `/formules/:id` | public | 200 — une formule publiée avec son programme |
-| GET | `/admin/formules` | admin | 200 — toutes les formules, brouillons compris |
-| GET | `/admin/formules/:id` | admin | 200 — une formule, publiée ou non |
-| POST | `/admin/formules` | admin | 201 — formule créée, en-tête `Location` |
-| PUT | `/admin/formules/:id` | admin | 200 — formule remplacée entièrement |
-| DELETE | `/admin/formules/:id` | admin | 204 — formule supprimée |
+| GET | `/packages` | public | 200 — formules publiées, format carte |
+| GET | `/packages/:id` | public | 200 — une formule publiée, avec destination, paysages et étapes |
+| GET | `/admin/packages` | admin | 200 — toutes les formules, brouillons compris |
+| GET | `/admin/packages/:id` | admin | 200 — une formule, publiée ou non |
+| POST | `/admin/packages` | admin | 201 — formule créée non publiée, en-tête `Location` |
+| PUT | `/admin/packages/:id` | admin | 200 — formule remplacée entièrement |
+| PATCH | `/admin/packages/:id/publication` | admin | 200 — formule publiée ou dépubliée |
+| DELETE | `/admin/packages/:id` | admin | 204 — supprimée, ou 200 — dépubliée si elle a des demandes (RG11) |
 
-Les routes `/admin/*` exigent un utilisateur connecté avec le rôle administrateur (middlewares `verifyToken` et `requireAdmin` de `src/middlewares/auth.js`).
+Toutes les routes `/admin/*` passent par les middlewares `requireAuth` (`src/middlewares/auth.middleware.js`) et `requireAdmin` (`src/middlewares/admin.middleware.js`), déclarés une seule fois pour tout le groupe.
 
-Paramètres de filtre acceptés par `GET /formules` et `GET /admin/formules`, tous facultatifs et combinables :
+Paramètres de filtre de `GET /packages`, tous facultatifs et combinables :
 
 | Paramètre | Valeurs |
 |---|---|
+| `max_price` | prix maximum par personne |
+| `min_duration`, `max_duration` | durée minimale et maximale en jours |
+| `month` | mois de 1 à 12, compris dans la saison (une saison peut aller de novembre à mars) |
+| `landscape` | `plage`, `montagne`, `foret`, `safari`, `ville`, `campagne` |
 | `region` | `europe`, `afrique`, `asie`, `ameriques`, `oceanie` |
-| `paysage` | `plage`, `montagne`, `foret`, `safari`, `ville` |
-| `maxPrice` | prix maximum par personne |
-| `minDays`, `maxDays` | durée minimale et maximale en jours |
 | `sort` | `price_asc`, `price_desc`, `duration_asc`, `duration_desc` |
 
-Exemple : `GET /api/formules?paysage=plage&maxPrice=1500&sort=price_asc`
+`GET /admin/packages` accepte en plus `published=true` ou `published=false`.
+
+Exemple : `GET /api/packages?landscape=plage&max_price=1500&sort=price_asc`
 
 Corps attendu pour `POST` et `PUT` :
 
@@ -119,53 +123,59 @@ Corps attendu pour `POST` et `PUT` :
 {
   "title": "Cyclades en douceur",
   "description": "Trois îles, des plages calmes et la cuisine grecque.",
-  "destinationId": 2,
-  "pricePerPerson": 1290,
-  "durationDays": 7,
-  "flightHours": 3.5,
-  "seasonStart": 5,
-  "seasonEnd": 9,
+  "price_per_person": 1290,
+  "duration_days": 7,
+  "flight_hours": 3.5,
+  "season_start": 5,
+  "season_end": 9,
   "climate": "chaud",
-  "ambiance": "mediterraneenne",
-  "cuisine": "locale",
-  "familyFriendly": true,
-  "isPublished": false,
-  "imageUrl": null,
-  "paysageIds": [1, 5],
-  "etapes": [
-    { "dayNumber": 1, "title": "Arrivée à Naxos", "description": "Installation face à la mer." }
+  "atmosphere": "mediterraneenne",
+  "food": "locale",
+  "family_friendly": true,
+  "package_image": "https://images.example.com/cyclades.jpg",
+  "included": "Vols A/R, ferries, hôtels",
+  "not_included": "Repas du soir",
+  "destination_id": 2,
+  "landscape_ids": [1, 5],
+  "steps": [
+    { "day_number": 1, "step_title": "Arrivée à Naxos", "step_description": "Installation face à la mer." }
   ]
 }
 ```
 
-Règles principales : prix supérieur à 0, mois de saison entre 1 et 12, au moins un paysage et une étape, pas deux étapes le même jour, aucune étape au-delà de `durationDays`. Les champs inconnus sont refusés. `PUT` remplace la formule entière, paysages et étapes compris.
+Règles principales : prix supérieur à 0, mois de saison entre 1 et 12, au moins un paysage et une étape, pas deux étapes le même jour, aucune étape au-delà de `duration_days`. Les champs inconnus sont refusés. `PUT` remplace la formule entière, paysages et étapes compris. La publication ne passe que par la route `PATCH .../publication`, avec le corps `{ "is_published": true }`.
+
+Les montants (`price_per_person`, `flight_hours`) sont renvoyés sous forme de chaîne, par exemple `"1290.00"`, car MySQL stocke un `DECIMAL` exact.
 
 ### Codes d'erreur
 
 | Code | Situation |
 |---|---|
-| 400 | Données invalides, ou référence inexistante (destination, paysage) |
+| 400 | Données invalides, ou corps qui n'est pas un JSON valide |
 | 401 | Utilisateur non connecté |
-| 403 | Utilisateur connecté sans le rôle requis |
-| 404 | Ressource introuvable, ou formule non publiée sur une route publique |
-| 409 | Suppression impossible : la ressource est utilisée ailleurs (par exemple une formule liée à des demandes de réservation) |
+| 403 | Utilisateur connecté sans le rôle administrateur |
+| 404 | Ressource introuvable, formule non publiée sur une route publique, ou destination ou paysage inexistant |
+| 409 | Conflit avec une donnée existante |
 | 500 | Erreur interne du serveur |
 
-Format d'une erreur de validation :
+Toutes les erreurs ont la même structure ; `details` n'apparaît que pour les erreurs de validation :
 
 ```json
 {
-  "message": "Données invalides.",
-  "errors": [
-    { "field": "pricePerPerson", "message": "Too small: expected number to be >0" }
-  ]
+  "error": {
+    "status": 400,
+    "message": "Les données envoyées sont invalides.",
+    "details": [
+      { "field": "price_per_person", "message": "Too small: expected number to be >0" }
+    ]
+  }
 }
 ```
 
 ## Ajouter une ressource
 
 1. Ajouter les tables dans `database/database.sql`, puis lancer `npm run migrate`.
-2. Créer `src/models/XxxManager.js`, qui hérite de `AbstractManager`.
+2. Créer `src/models/XxxManager.js`, qui hérite de `AbstractManager`. Les identifiants sont des entiers `INT UNSIGNED AUTO_INCREMENT`, comme dans le template.
 3. L'enregistrer dans `src/models/index.js` :
 
    ```js

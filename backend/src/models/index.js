@@ -2,10 +2,10 @@ const database = require("../../database/client");
 
 const models = {};
 
-const FormuleManager = require("./FormuleManager");
+const PackageManager = require("./PackageManager");
 
-models.formule = new FormuleManager();
-models.formule.setDatabase(database);
+models.package = new PackageManager();
+models.package.setDatabase(database);
 
 const handler = {
   get(obj, prop) {
