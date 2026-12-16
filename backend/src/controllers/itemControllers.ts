@@ -1,20 +1,24 @@
-const models = require("../models");
+import type { Request, Response } from "express";
+import models from "../models/index.js";
 
-const browse = (req, res) => {
+interface Item {
+  id?: number;
+  title: string;
+}
+
+const browse = (req: Request, res: Response): void => {
   models.item
     .findAll()
-    .then(([rows]) => {
-      res.send(rows);
-    })
-    .catch((err) => {
+    .then(([rows]) => res.send(rows))
+    .catch((err: Error) => {
       console.error(err);
       res.sendStatus(500);
     });
 };
 
-const read = (req, res) => {
+const read = (req: Request, res: Response): void => {
   models.item
-    .find(req.params.id)
+    .find(Number(req.params.id))
     .then(([rows]) => {
       if (rows[0] == null) {
         res.sendStatus(404);
@@ -22,18 +26,17 @@ const read = (req, res) => {
         res.send(rows[0]);
       }
     })
-    .catch((err) => {
+    .catch((err: Error) => {
       console.error(err);
       res.sendStatus(500);
     });
 };
 
-const edit = (req, res) => {
-  const item = req.body;
-
-  // TODO validations (length, format...)
-
-  item.id = parseInt(req.params.id, 10);
+const edit = (req: Request, res: Response): void => {
+  const item: Item = {
+    ...req.body,
+    id: Number(req.params.id),
+  };
 
   models.item
     .update(item)
@@ -44,31 +47,29 @@ const edit = (req, res) => {
         res.sendStatus(204);
       }
     })
-    .catch((err) => {
+    .catch((err: Error) => {
       console.error(err);
       res.sendStatus(500);
     });
 };
 
-const add = (req, res) => {
-  const item = req.body;
-
-  // TODO validations (length, format...)
+const add = (req: Request, res: Response): void => {
+  const item: Item = req.body;
 
   models.item
     .insert(item)
     .then(([result]) => {
       res.location(`/items/${result.insertId}`).sendStatus(201);
     })
-    .catch((err) => {
+    .catch((err: Error) => {
       console.error(err);
       res.sendStatus(500);
     });
 };
 
-const destroy = (req, res) => {
+const destroy = (req: Request, res: Response): void => {
   models.item
-    .delete(req.params.id)
+    .delete(Number(req.params.id))
     .then(([result]) => {
       if (result.affectedRows === 0) {
         res.sendStatus(404);
@@ -76,16 +77,10 @@ const destroy = (req, res) => {
         res.sendStatus(204);
       }
     })
-    .catch((err) => {
+    .catch((err: Error) => {
       console.error(err);
       res.sendStatus(500);
     });
 };
 
-module.exports = {
-  browse,
-  read,
-  edit,
-  add,
-  destroy,
-};
+export default { browse, read, edit, add, destroy };

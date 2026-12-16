@@ -1,10 +1,14 @@
 {
+  "type": "module",
   "scripts": {
-    "dev": "nodemon index.js",
-    "migrate": "node migrate.js",
-    "start": "node index.js",
-    "lint": "echo '----- Checking Backend...' && npx prettier --debug-check . && eslint --ext .js . && echo '----- Done!'",
-    "fix": "prettier --write . && eslint --fix --ext .js ."
+    "dev": "tsx watch index.ts",
+    "build": "tsc",
+    "migrate": "tsx migrate.ts",
+    "seed": "tsx seed.ts",
+    "start": "node dist/index.js",
+    "lint": "echo '----- Checking Backend...' && npx prettier --debug-check . && eslint . && echo '----- Done!'",
+    "fix": "prettier --write . && eslint --fix .",
+    "test": "jest"
   },
   "dependencies": {
     "@faker-js/faker": "^8.4.1",
@@ -14,12 +18,22 @@
     "mysql2": "^3.0.1"
   },
   "devDependencies": {
+    "@types/cors": "^2.8.19",
+    "@types/express": "^4.17.25",
+    "@types/jest": "^30.0.0",
+    "@types/node": "^26.6.12",
+    "@typescript-eslint/eslint-plugin": "^8.76.0",
+    "@typescript-eslint/parser": "^8.76.0",
     "eslint": "^8.32.0",
     "eslint-config-airbnb-base": "^15.0.0",
     "eslint-config-prettier": "^8.6.0",
+    "eslint-import-resolver-typescript": "^4.4.6",
     "eslint-plugin-import": "^2.27.5",
     "eslint-plugin-prettier": "^4.2.1",
-    "nodemon": "^2.0.20",
-    "prettier": "2.8.3"
+    "jest": "^30.5.2",
+    "prettier": "2.8.3",
+    "ts-jest": "^29.4.15",
+    "tsx": "^4.23.16",
+    "typescript": "^5.9.3"
   }
 }
