@@ -1,14 +1,11 @@
-import Home from "./pages/Home";
+import Home from "./pages/Home.tsx";
 
 import "./App.css";
 
-function App() {
+export default function App() {
   return (
     <div className="App">
       <Home />
-      <p>coucou</p>
     </div>
   );
 }
-
-export default App;
